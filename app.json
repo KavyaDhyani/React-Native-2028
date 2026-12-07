@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "quick-kart",
-    "slug": "quick-kart",
+    "name": "Fresh-mart",
+    "slug": "Fresh-mart",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "quickkart",
+    "scheme": "freshmart",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"

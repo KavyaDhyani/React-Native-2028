@@ -1,7 +1,10 @@
-
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import CategoryCard from '@/components/categoryCard';
+import type { Category } from '@/data/categories';
+import { supabase } from '@/utils/supabase';
 
 import {
+  ActivityIndicator,
   View,
   Text as RNText,
   TextInput,
@@ -14,39 +17,46 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import { supabase } from '../../../utils/supabase';
-import CategoryCard from '@/components/CategoryCard';
-import type { Category } from '@/types/category';
 
 export default function HomeScreen() {
-  const router = useRouter();
-  const [categoryList, setCategoryList] = useState<Category[]>([]);
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!supabase) {
-      setError('Supabase is not configured. Check your .env file.');
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const fetchCategories = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const { data, error: fetchError } = await supabase
+      .from('categories')
+      .select('*');
+
+    if (fetchError) {
+      setError(fetchError.message);
       setLoading(false);
       return;
     }
-    let active = true;
-    supabase.from('category').select('id,name,image').then(({ data, error }) => {
-      if (!active) return;
-      if (error) setError(error.message);
-      else setCategoryList((data ?? []).map(item => ({ ...item, id: String(item.id) })));
-      setLoading(false);
-    });
-    return () => { active = false; };
-  }, []);
-  // Search state
-  const [searchQuery, setSearchQuery] = useState('');
 
-  // Clear search input
+    setCategories(
+      (data ?? []).map((item) => ({
+        ...item,
+        id: String(item.id),
+      }))
+    );
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
   const clearSearch = () => {
     setSearchQuery('');
   };
 
-  // Navigate to the category screen with its dynamic ID.
   const handleCategoryPress = (category: Category) => {
     router.push({
       pathname: '/category/[id]',
@@ -57,87 +67,6 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
 
-      {/* DELIVERY HEADER */}
-      <View style={styles.header}>
-
-        <View style={styles.topRow}>
-          <View style={styles.brandContainer}>
-            <RNText style={styles.brand}>
-              QUICKKART
-            </RNText>
-
-            <RNText style={styles.deliveryTime}>
-              Delivery in 10 minutes
-            </RNText>
-          </View>
-
-          <View style={styles.profileIcon}>
-            <RNText style={styles.profileEmoji}>
-              👤
-            </RNText>
-          </View>
-        </View>
-
-        <View style={styles.locationRow}>
-          <RNText style={styles.locationIcon}>
-            📍
-          </RNText>
-
-          <View style={styles.locationDetails}>
-            <RNText style={styles.locationTitle}>
-              Home ▼
-            </RNText>
-
-            <RNText style={styles.address}>
-              Electronic City, Bengaluru
-            </RNText>
-          </View>
-        </View>
-      </View>
-
-      {/* SEARCH SECTION */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchContainer}>
-
-          <RNText style={styles.searchIcon}>
-            🔍
-          </RNText>
-
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search for milk, bread, fruits..."
-            placeholderTextColor="#9CA3AF"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            accessibilityLabel="Search products"
-            onSubmitEditing={() => Keyboard.dismiss()}
-          />
-
-          {searchQuery.length > 0 && (
-            <Pressable
-              onPress={clearSearch}
-              style={styles.clearButton}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <RNText style={styles.clearText}>
-                ✕
-              </RNText>
-            </Pressable>
-          )}
-        </View>
-
-        {searchQuery.trim().length > 0 && (
-          <RNText style={styles.searchPreview}>
-            Searching for: {searchQuery}
-          </RNText>
-        )}
-      </View>
-
-      {/* SCROLLABLE MAIN CONTENT */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -145,34 +74,75 @@ export default function HomeScreen() {
         keyboardShouldPersistTaps="handled"
       >
 
-        {/* CATEGORY SECTION */}
-        <View style={styles.categorySection}>
 
-          <RNText style={styles.sectionTitle}>
-            Shop by Category
-          </RNText>
+        <View style={styles.header}>
 
-          {loading && <RNText>Loading categories...</RNText>}
-          {!!error && <RNText>{error}</RNText>}
-          {!loading && !error && categoryList.length === 0 && <RNText>No categories available.</RNText>}
-          <View style={styles.categoryGrid}>
-            {categoryList.map((category) => (
-              <View
-                key={category.id}
-                style={styles.categoryWrapper}
-              >
-                <CategoryCard
-                  category={category}
-                  onPress={handleCategoryPress}
-                />
-              </View>
-            ))}
+          <View >
+            <RNText style={styles.brand}>Fresh Mart</RNText>
+          </View>
+
+          <View >
+            <RNText style={styles.deliveryTime}>Delivery in 10 mins</RNText>
+          </View>
+
+          <View >
+            <RNText style={styles.locationIcon}>📍 Electronic City</RNText>
+
           </View>
 
         </View>
 
-      </ScrollView>
+        <View style={styles.searchSection}>
+          <View style={styles.searchContainer}>
+            <RNText style={styles.searchIcon}>🔍</RNText>
+            <TextInput
+              style={styles.searchInput}
+              placeholder='Search "milk", "bread", "eggs"...'
+              placeholderTextColor="#9CA3AF"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              // returnKeyType="search"
+              onSubmitEditing={() => Keyboard.dismiss()}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={clearSearch} style={styles.clearButton} hitSlop={8}>
+                <RNText style={styles.clearText}>✕</RNText>
+              </Pressable>
+            )}
+          </View>
+        </View>
 
+        <View style={styles.categorySection}>
+          <RNText style={styles.sectionTitle}>Shop by Category</RNText>
+
+          {loading ? (
+            <ActivityIndicator size="large" color="#18181B" style={styles.stateContainer} />
+          ) : error ? (
+            <View style={styles.stateContainer}>
+              <RNText style={styles.errorText}>{error}</RNText>
+              <Pressable onPress={fetchCategories} style={styles.retryButton}>
+                <RNText style={styles.retryText}>Retry</RNText>
+              </Pressable>
+            </View>
+          ) : categories.length === 0 ? (
+            <View style={styles.stateContainer}>
+              <RNText style={styles.emptyText}>No categories found.</RNText>
+            </View>
+          ) : (
+            <View style={styles.categoryGrid}>
+              {categories.map((category) => (
+                <View key={category.id} style={styles.categoryWrapper}>
+                  <CategoryCard
+                    category={category}
+                    onPress={handleCategoryPress}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -327,11 +297,42 @@ const styles = StyleSheet.create({
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: 20,
+    rowGap: 16,
   },
 
   categoryWrapper: {
-    width: '33.3333%',
+    width: '50%',
     paddingHorizontal: 6,
+  },
+
+  stateContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+
+  errorText: {
+    fontSize: 14,
+    color: '#DC2626',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+
+  retryButton: {
+    backgroundColor: '#FACC15',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+
+  retryText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#18181B',
+  },
+
+  emptyText: {
+    fontSize: 14,
+    color: '#6B7280',
+    textAlign: 'center',
   },
 });
