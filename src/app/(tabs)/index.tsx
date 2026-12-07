@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import CategoryCard from '@/components/categoryCard';
-import type { Category } from '@/data/categories';
+import type { Category } from '@/types/category';
 import { supabase } from '@/utils/supabase';
 
 import {
@@ -24,15 +24,25 @@ export default function HomeScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isMountedRef = useRef(true);
   const router = useRouter();
 
   const fetchCategories = useCallback(async () => {
+    if (!supabase) {
+      setError('Supabase is not configured. Check EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY in .env.local.');
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     const { data, error: fetchError } = await supabase
       .from('categories')
-      .select('*');
+      .select('id, name, image')
+      .order('id', { ascending: true });
+
+    if (!isMountedRef.current) return;
 
     if (fetchError) {
       setError(fetchError.message);
@@ -50,7 +60,12 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     fetchCategories();
+
+    return () => {
+      isMountedRef.current = false;
+    };
   }, [fetchCategories]);
 
   const clearSearch = () => {
