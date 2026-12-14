@@ -23,6 +23,8 @@ export default function CartScreen() {
     cartItems,
     totalItems,
     totalAmount,
+    addToCart,
+    decrementQuantity,
   } = useCart();
 
   return (
@@ -106,11 +108,44 @@ export default function CartScreen() {
                   </Text>
                 </View>
 
-                <Text style={styles.itemTotal}>
-                  ₹{(
-                    item.product.price * item.count
-                  ).toFixed(2)}
-                </Text>
+                <View style={styles.rightColumn}>
+                  <Text style={styles.itemTotal}>
+                    ₹{(
+                      item.product.price * item.count
+                    ).toFixed(2)}
+                  </Text>
+
+                  {/* decrementQuantity drops the item from the cart when its count reaches 0 */}
+                  <View style={styles.quantitySelector}>
+                    <Pressable
+                      style={styles.quantityButton}
+                      onPress={() =>
+                        decrementQuantity(item.product.id)
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`Decrease ${item.product.name} quantity`}
+                    >
+                      <Text style={styles.quantityButtonText}>
+                        −
+                      </Text>
+                    </Pressable>
+
+                    <Text style={styles.countText}>
+                      {item.count}
+                    </Text>
+
+                    <Pressable
+                      style={styles.quantityButton}
+                      onPress={() => addToCart(item.product)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Increase ${item.product.name} quantity`}
+                    >
+                      <Text style={styles.quantityButtonText}>
+                        +
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
               </View>
             )}
           />
@@ -200,10 +235,45 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
+  rightColumn: {
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+
   itemTotal: {
     fontSize: 15,
     fontWeight: '700',
     color: '#18181B',
+  },
+
+  // Same green quantity pill as ProductCard
+  quantitySelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#16A34A',
+    borderRadius: 8,
+    minHeight: 32,
+  },
+
+  quantityButton: {
+    minWidth: 28,
+    minHeight: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  quantityButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+
+  countText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    minWidth: 18,
+    textAlign: 'center',
   },
 
   footer: {

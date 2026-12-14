@@ -17,7 +17,7 @@ The cart keeps one piece of state: `cartItems` in `src/context/CartContext.tsx` 
 
 - `ProductCard` calls `addToCart` / `decrementQuantity` and shows the current count.
 - `FloatingCartBar` (on the category screen) reads `totalItems` and `totalAmount`, hides itself when the cart is empty, and opens the cart with `router.push('/cart')`.
-- `src/app/cart.tsx` reads `cartItems` and the totals, and lists each product with its line total (price × count).
+- `src/app/cart.tsx` reads `cartItems` and the totals, and lists each product with its line total (price × count). Its − / + buttons call the same `decrementQuantity` / `addToCart`, so a product whose count reaches 0 disappears from the cart, and the category screen shows the new count when you go back.
 
 The cart is not passed through route params or fetched from Supabase, so going back from the cart keeps the same quantities. It lives in memory, so reloading the app empties it, which is expected for this class.
 
