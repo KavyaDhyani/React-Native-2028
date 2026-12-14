@@ -1,18 +1,28 @@
-import { View, Text, useColorScheme } from "react-native";
-import { Stack, DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
-import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import {
+  Stack,
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+} from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useColorScheme } from 'react-native';
 
-const RootLayout = () => {
-  const colorScheme = useColorScheme(); // gets system default theme
+import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { CartProvider } from '@/context/CartContext';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-      </Stack>
-    </ThemeProvider>
+    <CartProvider>
+      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <AnimatedSplashOverlay />
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </ThemeProvider>
+    </CartProvider>
   );
-};
-
-export default RootLayout;
+}
