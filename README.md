@@ -2,6 +2,25 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
+## Cart feature (In-class feature 01)
+
+![Floating cart bar](screenshots/floating-cart-bar.png)
+![Cart screen](screenshots/cart-screen.png)
+
+### Derived state
+
+The cart keeps one piece of state: `cartItems` in `src/context/CartContext.tsx` (each entry is a product and its `count`). `totalItems` and `totalAmount` are not stored as separate state. They are calculated with `reduce` from `cartItems` on every render, so they can never go out of sync with the items. `totalItems` adds up the counts (2 milk + 1 butter = 3 items), and `totalAmount` adds up price × count for each product. `decrementQuantity` filters out any item whose count drops to 0, so the cart never holds zero or negative counts.
+
+### How the screens share cart data
+
+`CartProvider` wraps the whole navigation `Stack` in `src/app/_layout.tsx`, so every screen reads the same cart through `useCart()`:
+
+- `ProductCard` calls `addToCart` / `decrementQuantity` and shows the current count.
+- `FloatingCartBar` (on the category screen) reads `totalItems` and `totalAmount`, hides itself when the cart is empty, and opens the cart with `router.push('/cart')`.
+- `src/app/cart.tsx` reads `cartItems` and the totals, and lists each product with its line total (price × count).
+
+The cart is not passed through route params or fetched from Supabase, so going back from the cart keeps the same quantities. It lives in memory, so reloading the app empties it, which is expected for this class.
+
 ## Get started
 
 1. Install dependencies
