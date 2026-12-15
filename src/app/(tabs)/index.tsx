@@ -16,6 +16,7 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
 
 export default function HomeScreen() {
@@ -91,20 +92,26 @@ export default function HomeScreen() {
 
 
         <View style={styles.header}>
+          <View style={styles.topRow}>
+            <View style={styles.brandContainer}>
+              <RNText style={styles.brand}>Fresh Mart</RNText>
+              <RNText style={styles.deliveryTime}>Delivery in 10 mins</RNText>
+            </View>
 
-          <View >
-            <RNText style={styles.brand}>Fresh Mart</RNText>
+            <Pressable
+              onPress={() => router.push('/signup')}
+              style={styles.profileIcon}
+              accessibilityRole="button"
+              accessibilityLabel="Sign up or account"
+              hitSlop={8}
+            >
+              <Ionicons name="person-outline" size={22} color="#18181B" />
+            </Pressable>
           </View>
 
-          <View >
-            <RNText style={styles.deliveryTime}>Delivery in 10 mins</RNText>
-          </View>
-
-          <View >
+          <View style={styles.locationRow}>
             <RNText style={styles.locationIcon}>📍 Electronic City</RNText>
-
           </View>
-
         </View>
 
         <View style={styles.searchSection}>
