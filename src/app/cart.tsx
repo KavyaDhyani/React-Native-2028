@@ -59,11 +59,16 @@ export default function CartScreen() {
         return;
       }
 
-      // 2. Request a fixed INR 100 test payment link.
+      // 2. Send cart product IDs and quantities so the Edge Function computes the total price.
+      const items = cartItems.map((item) => ({
+        productId: item.product.id,
+        quantity: item.count,
+      }));
+
       const { data, error } = await supabase.functions.invoke(
-        'create-payment-link',
+        'create-cart-payment-link',
         {
-          body: {},
+          body: { items },
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
@@ -72,22 +77,37 @@ export default function CartScreen() {
 
       // 3. Read the actual backend error if the request failed.
       if (error instanceof FunctionsHttpError) {
-        const details = await error.context.json().catch(() => null);
+        const rawBody = await error.context.text().catch(() => '');
+        let details: { error?: string; message?: string } | null = null;
+        try {
+          details = rawBody ? JSON.parse(rawBody) : null;
+        } catch {
+          details = null;
+        }
         throw new Error(
           typeof details?.error === 'string'
             ? details.error
-            : error.message
+            : typeof details?.message === 'string'
+              ? details.message
+              : rawBody || `${error.message} (HTTP ${error.context.status})`
         );
       }
 
       if (error) throw error;
 
-      if (!data?.success || typeof data.paymentUrl !== 'string') {
+      const rawPaymentUrl =
+        typeof data?.paymentUrl === 'string'
+          ? data.paymentUrl
+          : typeof data?.payment_link?.short_url === 'string'
+            ? data.payment_link.short_url
+            : null;
+
+      if (!data?.success || !rawPaymentUrl) {
         throw new Error('Unable to create payment link.');
       }
 
       // 4. Only open an HTTPS checkout URL.
-      const paymentUrl = new URL(data.paymentUrl);
+      const paymentUrl = new URL(rawPaymentUrl);
       if (paymentUrl.protocol !== 'https:') {
         throw new Error('Invalid checkout URL.');
       }
@@ -200,7 +220,7 @@ export default function CartScreen() {
             </View>
 
             <Text style={styles.testNote}>
-              Sandbox mode: Fixed ₹100 test payment
+              Test mode: Razorpay hosted checkout
             </Text>
 
             <Pressable
@@ -220,7 +240,7 @@ export default function CartScreen() {
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Text style={styles.paymentButtonText}>
-                  Proceed to Test Payment
+                  Pay ₹{totalAmount.toFixed(2)}
                 </Text>
               )}
             </Pressable>
