@@ -26,7 +26,36 @@ type PasswordFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
   editable: boolean;
+  autoComplete?: 'new-password' | 'current-password';
 };
+
+function EmailField({
+  value,
+  onChangeText,
+  editable,
+}: {
+  value: string;
+  onChangeText: (text: string) => void;
+  editable: boolean;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>Email</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="you@example.com"
+        placeholderTextColor="#9CA3AF"
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        editable={editable}
+      />
+    </View>
+  );
+}
 
 function PasswordField({
   label,
@@ -34,6 +63,7 @@ function PasswordField({
   value,
   onChangeText,
   editable,
+  autoComplete = 'new-password',
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
@@ -49,7 +79,7 @@ function PasswordField({
           onChangeText={onChangeText}
           secureTextEntry={!visible}
           autoCapitalize="none"
-          autoComplete="new-password"
+          autoComplete={autoComplete}
           editable={editable}
         />
         <Pressable
@@ -75,7 +105,7 @@ function PasswordField({
 export default function SignUpScreen() {
   const router = useRouter();
 
-  const [mode, setMode] = useState<'signup' | 'verify'>('signup');
+  const [mode, setMode] = useState<'signup' | 'signin' | 'verify'>('signup');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,7 +117,7 @@ export default function SignUpScreen() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const switchMode = (nextMode: 'signup' | 'verify') => {
+  const switchMode = (nextMode: 'signup' | 'signin' | 'verify') => {
     setMode(nextMode);
     setOtp('');
     setError(null);
@@ -178,6 +208,45 @@ export default function SignUpScreen() {
     );
   };
 
+  const handleSignIn = async () => {
+    setError(null);
+    setInfoMessage(null);
+
+    const trimmedEmail = getValidatedEmail();
+    if (!trimmedEmail) return;
+
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
+    const client = getConfiguredClient();
+    if (!client) return;
+
+    setSubmitting(true);
+
+    const { error: signInError } = await client.auth.signInWithPassword({
+      email: trimmedEmail,
+      password,
+    });
+
+    setSubmitting(false);
+
+    if (signInError) {
+      if (signInError.code === 'email_not_confirmed') {
+        switchMode('verify');
+        setInfoMessage(
+          'Your email is not verified yet. Enter the code from your email or tap Resend code.'
+        );
+        return;
+      }
+      setError(signInError.message);
+      return;
+    }
+
+    router.replace('/profile');
+  };
+
   const handleVerifyOtp = async () => {
     setError(null);
     setInfoMessage(null);
@@ -245,11 +314,39 @@ export default function SignUpScreen() {
     );
   };
 
+  const screenTitle =
+    mode === 'verify'
+      ? 'Verify Email'
+      : mode === 'signin'
+        ? 'Sign In'
+        : 'Create Account';
+
+  const heroIcon =
+    mode === 'verify'
+      ? 'mail-open-outline'
+      : mode === 'signin'
+        ? 'log-in-outline'
+        : 'person-add-outline';
+
+  const heroHeading =
+    mode === 'verify'
+      ? 'Verify Your Email'
+      : mode === 'signin'
+        ? 'Welcome Back'
+        : 'Join Fresh Mart';
+
+  const heroSubheading =
+    mode === 'verify'
+      ? 'Enter the verification code we emailed you.'
+      : mode === 'signin'
+        ? 'Sign in to your Fresh Mart account.'
+        : 'Create your account for 10-minute grocery delivery.';
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <Stack.Screen
         options={{
-          title: mode === 'verify' ? 'Verify Email' : 'Create Account',
+          title: screenTitle,
           headerShown: true,
         }}
       />
@@ -265,24 +362,10 @@ export default function SignUpScreen() {
         >
           <View style={styles.hero}>
             <View style={styles.logoCircle}>
-              <Ionicons
-                name={
-                  mode === 'verify'
-                    ? 'mail-open-outline'
-                    : 'person-add-outline'
-                }
-                size={30}
-                color="#18181B"
-              />
+              <Ionicons name={heroIcon} size={30} color="#18181B" />
             </View>
-            <Text style={styles.heading}>
-              {mode === 'verify' ? 'Verify Your Email' : 'Join Fresh Mart'}
-            </Text>
-            <Text style={styles.subheading}>
-              {mode === 'verify'
-                ? 'Enter the verification code we emailed you.'
-                : 'Create your account for 10-minute grocery delivery.'}
-            </Text>
+            <Text style={styles.heading}>{heroHeading}</Text>
+            <Text style={styles.subheading}>{heroSubheading}</Text>
           </View>
 
           {successMessage ? (
@@ -299,21 +382,11 @@ export default function SignUpScreen() {
             </View>
           ) : mode === 'verify' ? (
             <View style={styles.form}>
-              <View style={styles.field}>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="you@example.com"
-                  placeholderTextColor="#9CA3AF"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  editable={!submitting}
-                />
-              </View>
+              <EmailField
+                value={email}
+                onChangeText={setEmail}
+                editable={!submitting}
+              />
 
               <View style={styles.field}>
                 <Text style={styles.label}>Verification Code</Text>
@@ -376,6 +449,53 @@ export default function SignUpScreen() {
                 </Text>
               </Pressable>
             </View>
+          ) : mode === 'signin' ? (
+            <View style={styles.form}>
+              <EmailField
+                value={email}
+                onChangeText={setEmail}
+                editable={!submitting}
+              />
+
+              <PasswordField
+                label="Password"
+                placeholder="Enter your password"
+                value={password}
+                onChangeText={setPassword}
+                editable={!submitting}
+                autoComplete="current-password"
+              />
+
+              {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+              <Pressable
+                style={[
+                  styles.primaryButton,
+                  submitting && styles.buttonDisabled,
+                ]}
+                onPress={handleSignIn}
+                disabled={submitting}
+                accessibilityRole="button"
+              >
+                {submitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>Sign In</Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                onPress={() => switchMode('signup')}
+                disabled={submitting}
+                style={styles.switchModeButton}
+                accessibilityRole="button"
+              >
+                <Text style={styles.switchModeText}>
+                  Need a new account?{' '}
+                  <Text style={styles.switchModeLink}>Sign up</Text>
+                </Text>
+              </Pressable>
+            </View>
           ) : (
             <View style={styles.form}>
               <View style={styles.field}>
@@ -392,21 +512,11 @@ export default function SignUpScreen() {
                 />
               </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="you@example.com"
-                  placeholderTextColor="#9CA3AF"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  editable={!submitting}
-                />
-              </View>
+              <EmailField
+                value={email}
+                onChangeText={setEmail}
+                editable={!submitting}
+              />
 
               <PasswordField
                 label="Password"
@@ -443,14 +553,14 @@ export default function SignUpScreen() {
               </Pressable>
 
               <Pressable
-                onPress={() => switchMode('verify')}
+                onPress={() => switchMode('signin')}
                 disabled={submitting}
                 style={styles.switchModeButton}
                 accessibilityRole="button"
               >
                 <Text style={styles.switchModeText}>
-                  Already have a code?{' '}
-                  <Text style={styles.switchModeLink}>Verify email</Text>
+                  Already have an account?{' '}
+                  <Text style={styles.switchModeLink}>Sign in</Text>
                 </Text>
               </Pressable>
             </View>

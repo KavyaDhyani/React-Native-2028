@@ -80,6 +80,21 @@ export default function HomeScreen() {
     });
   };
 
+  const handleProfilePress = async () => {
+    if (!supabase) {
+      router.push('/signup');
+      return;
+    }
+
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !data.session) {
+      router.push('/signup');
+      return;
+    }
+
+    router.push('/profile');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
 
@@ -99,10 +114,10 @@ export default function HomeScreen() {
             </View>
 
             <Pressable
-              onPress={() => router.push('/signup')}
+              onPress={handleProfilePress}
               style={styles.profileIcon}
               accessibilityRole="button"
-              accessibilityLabel="Sign up or account"
+              accessibilityLabel="Profile or sign up"
               hitSlop={8}
             >
               <Ionicons name="person-outline" size={22} color="#18181B" />
